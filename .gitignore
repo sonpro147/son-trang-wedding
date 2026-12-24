@@ -5,6 +5,7 @@
 /family-care/
 /online-invitation/docs/project-status.md
 /online-invitation/integrations/google-apps-script/
+/online-invitation/.local/
 
 # Local caches and generated dependencies
 /.tmp.*/

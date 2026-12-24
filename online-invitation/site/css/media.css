@@ -1,2 +1,66 @@
-.gift-qr-image{display:block;width:100%;height:100%;max-height:230px;object-fit:contain}.hero-photo>img{position:absolute;inset:22px;width:calc(100% - 44px);height:calc(100% - 44px);object-fit:cover}.gallery-frame>img{position:absolute;inset:13px;width:calc(100% - 26px);height:calc(100% - 26px);object-fit:cover}
+.hero-photo { margin: 5px auto 0; width: 85%; position: relative; mix-blend-mode: multiply }
+.hero-photo img { width: 100%; height: auto }
+.hero-photo:not(.has-photo) {
+  mask-image: linear-gradient(to bottom,transparent,black 12%,black 94%,transparent), linear-gradient(to right,transparent,black 12%,black 88%,transparent);
+  mask-composite: intersect;
+}
+.hero-photo.has-photo {
+  width: 75%;
+  margin: 36px auto 48px;
+  transform: rotate(-2deg);
+  background: white;
+  padding: 11px 11px 30px;
+  box-shadow: 0 9px 18px #6434202b, 0 1px 4px #6923191f;
+  mix-blend-mode: normal;
+}
+.has-photo::after {
+  content: "";
+  position: absolute;
+  inset: -12px 36% auto;
+  height: 28px;
+  background: #e6d1a999;
+  transform: rotate(4deg);
+}
+.has-photo img { aspect-ratio: 4/5; object-fit: cover; object-position: 50% 35%; height: auto }
+.album { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 22px 6px 6px }
+.album button { position: relative; overflow: hidden; background: #f0e5d5; cursor: zoom-in; aspect-ratio: 1 }
+.album .portrait { grid-row: span 2; aspect-ratio: auto }
+.album .panorama { grid-column: 1/-1; aspect-ratio: 3/2 }
+.album .pair { aspect-ratio: 4/5 }
+.album img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%; transition: transform .55s }
+.album button:focus-visible { z-index: 1; outline-offset: -4px }
+@media (hover:hover) { .album button:hover img { transform: scale(1.04) } }
 
+dialog { padding: 0; max-width: min(92vw, 510px); max-height: 92dvh; background: var(--ivory); color: var(--ink); border: 0; overscroll-behavior: contain }
+dialog::backdrop { background: #180506db }
+.close { display: grid; place-items: center; width: 44px; height: 44px; position: absolute; top: 5px; right: 5px; color: inherit; font: 32px/1 Arial, sans-serif; z-index: 1 }
+.modal { position: relative; padding: 48px 24px 28px }
+#giftQr { width: min(250px, 80%); margin: 18px auto }
+#viewer { background: transparent; width: 100vw; max-width: none; height: 100%; max-height: none; color: white; margin: 0 }
+#viewer::backdrop { background: #180507f7 }
+.slideshow { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; padding: max(55px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom)) }
+#viewImage { display: block; width: 100%; height: 100%; object-fit: contain; touch-action: pan-y pinch-zoom; user-select: none }
+.transport { display: flex; justify-content: center; align-items: center; gap: 20px; padding-top: 9px; font: 500 13px var(--sans) }
+.transport button { font: 38px/1 var(--serif); width: 50px; height: 50px }
+
+#soundToggle {
+  position: fixed;
+  right: max(12px, (100vw - var(--width)) / 2 - 66px);
+  bottom: max(20px,env(safe-area-inset-bottom));
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: #ffedca;
+  background: var(--wine);
+  border: 1px solid #ffddb692;
+  box-shadow: 0 4px 12px #3f111439;
+  border-radius: 50%;
+}
+#soundToggle .icon { width: 21px; height: 21px }
+#soundToggle[aria-pressed=true] .mute { display: none }
+#soundToggle[aria-pressed=true]::before { content:""; position: absolute; inset: -1px; border: 1px solid #d39271; border-radius: 50%; animation: wave 2.4s infinite }
+@keyframes wave { from { transform: scale(1) } to { opacity: 0; transform: scale(1.34) } }
+#toast { pointer-events: none; position: fixed; z-index: 6; left: 50%; bottom: 82px; transform: translateX(-50%); width: max-content; max-width: 85%; opacity: 0; background: var(--ink); color: white; font: 500 13px/1.5 var(--sans); padding: 12px 20px; border-radius: 4px; transition: opacity .25s }
+#toast.show { opacity: 1 }

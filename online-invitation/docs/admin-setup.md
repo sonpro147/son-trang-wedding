@@ -18,9 +18,10 @@ Trình quản lý không dùng tài khoản hay dịch vụ lưu trữ bên ngo�
 
 ## Quản lý lời chúc
 
-- Khách gửi tên và lời chúc qua Google Form. Để đưa một lời chúc lên sổ công khai, thêm thủ công tên, nội dung và thời gian nhận vào mục **Sổ lời chúc** trong quản trị.
-- Lưu xong, lời chúc hiện trên bản local. Chỉ hiện với khách sau khi project được đẩy lên GitHub.
-- Sửa hoặc xóa lời chúc trong cùng mục. Google Form không tự đồng bộ câu trả lời vào GitHub Pages.
+- Trên [thiệp local](http://127.0.0.1:4173/#wishes), nhập tên và lời chúc. Tin vừa gửi xuất hiện đầu sổ cùng giờ Việt Nam. Các cửa sổ đang xem sổ tự cập nhật sau khoảng 5 giây.
+- Trong [Sổ lời chúc](http://127.0.0.1:4173/admin.html#guestbook), chọn **Sửa** rồi **Lưu lời chúc** hoặc chọn **Xóa** và xác nhận. Có thể thêm lời chúc thủ công. Các thay đổi này lưu ngay và độc lập với nút **Lưu vào project**.
+- Tệp `.local/wishes.json` nằm ngoài thư mục trang web và được Git bỏ qua. Sao lưu riêng tệp này để giữ lời chúc.
+- Thiệp trên GitHub Pages tạm đóng nhận lời chúc khi `rsvp.apiUrl` trống. Để mở lại, cần một dịch vụ HTTPS nhận và đọc lời chúc. Máy chủ có thể mở thêm cổng dành cho khách qua biến môi trường `WEDDING_GUEST_PORT`. Chỉ chuyển tiếp đường dẫn `/api/wishes` trên cổng này qua HTTPS. Cổng quản trị 4173 chỉ dùng trên máy.
 
 Không có nút đẩy lên GitHub trong trang quản trị. Lúc thiệp đã ổn, hãy gom các file đã sửa vào một commit rồi push theo quy trình GitHub Pages của project.
 

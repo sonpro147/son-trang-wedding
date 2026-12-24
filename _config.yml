@@ -1,2 +1,3 @@
 exclude:
   - online-invitation/tools
+  - online-invitation/.local

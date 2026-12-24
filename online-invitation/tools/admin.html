@@ -26,6 +26,7 @@
     <section class="editor" id="editorPanel">
       <div class="editor-toolbar">
         <div><span class="status-dot"></span><span id="localServerStatus">Đang kết nối project...</span><p id="publishStatus" class="muted status-copy">Lưu ở project local</p></div>
+        <a class="quiet-button" href="#guestbook">Sổ lời chúc</a>
         <a class="quiet-button" href="../docs/admin-setup.md">Cách dùng</a>
       </div>
 
@@ -44,9 +45,8 @@
           <div class="field-grid two">
             <label>Tên chú rể<input data-path="couple.groom" required></label>
             <label>Tên cô dâu<input data-path="couple.bride" required></label>
-            <label class="wide">Lời mở đầu<input data-path="hero.kicker"></label>
             <label class="wide">Dòng ngày cưới ở trang đầu<input data-path="hero.dateLabel"></label>
-            <label class="wide">Ảnh trang đầu<div class="upload-row"><input data-path="hero.photoUrl" type="url" placeholder="URL ảnh sau khi tải lên"><input data-upload="hero-photo" type="file" accept="image/jpeg,image/png,image/webp"><button class="quiet-button upload-button" type="button" data-upload-button="hero-photo">Tải ảnh</button></div></label>
+            <label class="wide">Ảnh trang đầu (nên dùng ảnh dọc 4:5)<div class="upload-row"><input data-path="hero.photoUrl" type="text" placeholder="URL ảnh sau khi tải lên"><input data-upload="hero-photo" type="file" accept="image/jpeg,image/png,image/webp"><button class="quiet-button upload-button" type="button" data-upload-button="hero-photo">Tải ảnh</button></div></label>
             <label class="wide">Mô tả ảnh (hỗ trợ trình đọc màn hình)<input data-path="hero.photoAlt"></label>
           </div>
         </section>
@@ -63,7 +63,7 @@
         </section>
 
         <section class="form-section">
-          <div class="section-heading"><span>03</span><div><h2>Ngày cưới & gia đình</h2><p>Lịch, đếm ngược, tên cha mẹ và thông tin hai buổi lễ.</p></div></div>
+          <div class="section-heading"><span>03</span><div><h2>Ngày cưới & gia đình</h2><p>Lịch, đếm ngược, tên cha mẹ và thông tin ba buổi lễ. Nhập giờ và ngày theo mẫu 06h00 · 17/01/2027.</p></div></div>
           <div class="field-grid two">
             <label>Dòng kính mời<input data-path="invitation.eyebrow"></label>
             <label>Ngày cưới (để đếm ngược)<input data-path="invitation.weddingDate" type="date"></label>
@@ -76,7 +76,7 @@
             <label>Tiêu đề<input data-path="calendar.title"></label>
             <label>Tiêu đề nhấn<input data-path="calendar.accent"></label>
             <label>Mô tả<textarea data-path="calendar.description" rows="2"></textarea></label>
-            <label class="wide">Dòng cuối tấm lịch<input data-path="calendar.footer"></label>
+            <label class="wide">Lời dẫn đếm ngược dưới ngày cưới<input data-path="calendar.footer"></label>
           </div>
           <h3>Gia đình</h3>
           <div class="field-grid two">
@@ -85,24 +85,36 @@
             <label>Tên cha nhà gái<input data-path="invitation.parents.bride.0"></label>
             <label>Tên mẹ nhà gái<input data-path="invitation.parents.bride.1"></label>
           </div>
-          <h3>Lễ thành hôn</h3>
+          <h3>Buổi lễ 1</h3>
           <div class="field-grid two">
-            <label>Ngày, giờ<input data-path="invitation.events.0.date"></label>
+            <label>Tên buổi lễ<input data-path="invitation.events.0.label"></label>
+            <label>Ngày, giờ dương lịch<input data-path="invitation.events.0.date"></label>
+            <label>Ngày âm lịch<input data-path="invitation.events.0.lunarDate"></label>
             <label>Địa điểm ghi trên thiệp<input data-path="invitation.events.0.venue"></label>
             <label class="wide">Địa chỉ<input data-path="invitation.events.0.address"></label>
           </div>
-          <h3>Tiệc cưới</h3>
+          <h3>Buổi lễ 2</h3>
           <div class="field-grid two">
-            <label>Ngày, giờ<input data-path="invitation.events.1.date"></label>
+            <label>Tên buổi lễ<input data-path="invitation.events.1.label"></label>
+            <label>Ngày, giờ dương lịch<input data-path="invitation.events.1.date"></label>
+            <label>Ngày âm lịch<input data-path="invitation.events.1.lunarDate"></label>
             <label>Địa điểm ghi trên thiệp<input data-path="invitation.events.1.venue"></label>
             <label class="wide">Địa chỉ<input data-path="invitation.events.1.address"></label>
+          </div>
+          <h3>Buổi lễ 3</h3>
+          <div class="field-grid two">
+            <label>Tên buổi lễ<input data-path="invitation.events.2.label"></label>
+            <label>Ngày, giờ dương lịch<input data-path="invitation.events.2.date"></label>
+            <label>Ngày âm lịch<input data-path="invitation.events.2.lunarDate"></label>
+            <label>Địa điểm ghi trên thiệp<input data-path="invitation.events.2.venue"></label>
+            <label class="wide">Địa chỉ<input data-path="invitation.events.2.address"></label>
           </div>
         </section>
 
         <section class="form-section">
           <div class="section-heading"><span>04</span><div><h2>Ảnh & nhạc</h2><p>Ảnh và nhạc được lưu trong thư mục của project.</p></div></div>
           <div class="media-field">
-            <div><h3>Album ảnh</h3><p class="muted">Tải ảnh JPG, PNG hoặc WebP. Có thể đổi thứ tự và mô tả ảnh. Tệp chỉ được đưa lên trang khi bạn push project lên GitHub.</p></div>
+            <div><h3>Album ảnh</h3><p class="muted">Với 6 ảnh, hãy xếp 1 ảnh dọc, 2 ảnh vuông, 1 ảnh ngang rồi 2 ảnh dọc. Bấm vào ảnh trên thiệp để xem trọn khung hình. Chấp nhận JPG, PNG và WebP.</p></div>
             <div class="field-grid two">
               <label>Dòng nhỏ<input data-path="gallery.eyebrow"></label>
               <label>Tiêu đề<input data-path="gallery.title"></label>
@@ -110,11 +122,17 @@
               <label>Mô tả<textarea data-path="gallery.description" rows="2"></textarea></label>
             </div>
             <div class="upload-row"><input id="galleryUpload" type="file" accept="image/jpeg,image/png,image/webp" multiple><button class="quiet-button" id="addGalleryButton" type="button">Thêm ảnh</button></div>
+            <label class="wide">Ảnh minh họa khi album trống
+              <select data-path="gallery.showSamples">
+                <option value="true">Chỉ hiện trên máy này</option>
+                <option value="false">Ẩn album trống</option>
+              </select>
+            </label>
             <div class="gallery-editor" id="galleryEditor"></div>
           </div>
           <div class="field-grid two media-bottom">
-            <label class="wide">Tệp nhạc nền (MP3, OGG hoặc WAV)<div class="upload-row"><input data-path="music.url" type="url" placeholder="URL nhạc sau khi tải lên"><input data-upload="music" type="file" accept="audio/mpeg,audio/ogg,audio/wav,audio/mp4"><button class="quiet-button upload-button" type="button" data-upload-button="music">Tải nhạc</button></div></label>
-            <label class="wide">Mã QR mừng cưới<div class="upload-row"><input data-path="gift.qrUrl" type="url" placeholder="Đường dẫn QR trong project"><input data-upload="gift-qr" type="file" accept="image/jpeg,image/png,image/webp"><button class="quiet-button upload-button" type="button" data-upload-button="gift-qr">Tải QR</button></div><small>QR sẽ công khai cùng thiệp sau khi bạn push project lên GitHub. Chỉ thêm khi hai bạn đồng ý công khai.</small></label>
+            <label class="wide">Tệp nhạc nền (MP3, M4A, OGG hoặc WAV)<div class="upload-row"><input data-path="music.url" type="text" placeholder="Đường dẫn nhạc trong project"><input data-upload="music" type="file" accept="audio/mpeg,audio/ogg,audio/wav,audio/mp4"><button class="quiet-button upload-button" type="button" data-upload-button="music">Tải nhạc</button></div><small>Nhạc mặc định là assets/thang-gieng.mp3. Xóa đường dẫn để tắt nhạc. Khách có thể chọn nghe khi mở thiệp.</small></label>
+            <label class="wide">Mã QR mừng cưới<div class="upload-row"><input data-path="gift.qrUrl" type="text" placeholder="Đường dẫn QR trong project"><input data-upload="gift-qr" type="file" accept="image/jpeg,image/png,image/webp"><button class="quiet-button upload-button" type="button" data-upload-button="gift-qr">Tải QR</button></div><small>QR sẽ công khai cùng thiệp sau khi bạn push project lên GitHub. Chỉ thêm khi hai bạn đồng ý công khai.</small></label>
             <label>Nhãn hộp quà<input data-path="gift.label"></label>
             <label>Lời nhắn trên hộp quà<input data-path="gift.description"></label>
             <label>Tiêu đề hộp quà<input data-path="gift.title"></label>
@@ -147,22 +165,37 @@
             <label>Mô tả<input data-path="locations.description"></label>
           </div>
           <div class="field-grid two extra-fields">
-            <label class="wide">Liên kết biểu mẫu lời chúc<input data-path="rsvp.url" type="url"></label>
             <label>Dòng nhỏ lời chúc<input data-path="rsvp.eyebrow"></label>
             <label>Tiêu đề lời chúc<input data-path="rsvp.title"></label>
             <label>Tiêu đề nhấn<input data-path="rsvp.accent"></label>
             <label>Mô tả lời chúc<input data-path="rsvp.description"></label>
-            <label class="wide">Ghi chú dưới biểu mẫu<input data-path="rsvp.thanks"></label>
+            <label class="wide">Ghi chú bên nút gửi<input data-path="rsvp.notice"></label>
             <label class="wide">Thông tin liên hệ ở chân trang<input data-path="contact"></label>
           </div>
         </section>
-        <section class="form-section">
-          <div class="section-heading"><span>06</span><div><h2>Sổ lời chúc</h2><p>Thêm lời chúc nhận từ Google Form để hiển thị công khai; có thể sửa hoặc xóa trước khi lưu.</p></div></div>
-          <p class="muted">Ngày giờ sẽ hiện như bình luận. Sổ này được lưu trong project và chỉ đến GitHub khi bạn chủ động đẩy thay đổi.</p>
-          <div class="guestbook-admin" id="guestbookAdmin"></div>
-          <button class="quiet-button" id="addCommentButton" type="button">THÊM LỜI CHÚC</button>
-        </section>
       </form>
+      <section class="form-section" id="guestbook">
+        <div class="section-heading"><span>06</span><div><h2>Sổ lời chúc</h2><p>Lời chúc mới hiện ở đầu sổ. Các thay đổi ở đây được lưu riêng ngay khi xác nhận.</p></div></div>
+        <div class="comment-actions">
+          <button class="quiet-button" id="addCommentButton" type="button">Thêm lời chúc</button>
+          <button class="quiet-button" id="refreshComments" type="button">Làm mới</button>
+        </div>
+        <p class="form-status" role="status" id="commentStatus"></p>
+        <div id="guestbookAdmin"></div>
+        <template id="editWish">
+          <form class="comment-editor">
+            <div class="field-grid two">
+              <label>Tên người gửi<input name="name" autocomplete="off" maxlength="80" required></label>
+              <label>Thời gian<input name="createdAt" type="datetime-local" required></label>
+              <label class="wide">Lời chúc<textarea name="message" rows="3" maxlength="1000" required></textarea></label>
+            </div>
+            <div class="comment-actions">
+              <button type="submit" class="primary-button">Lưu lời chúc</button>
+              <button type="button" class="quiet-button cancel">Hủy</button>
+            </div>
+          </form>
+        </template>
+      </section>
     </section>
     <footer class="admin-footer"><a href="index.html">← Trở về thiệp</a><span>Lưu ở máy này · chưa có gì được đẩy lên GitHub.</span></footer>
   </main>

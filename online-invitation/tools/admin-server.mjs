@@ -3,12 +3,16 @@ import { createReadStream, promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { openGuestbook } from "./guestbook.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const siteRoot = path.join(projectRoot, "site");
 const uploadsRoot = path.join(siteRoot, "assets", "uploads");
 const contentFile = path.join(siteRoot, "data", "default-content.json");
 const port = Number(process.env.WEDDING_ADMIN_PORT || 4173);
+const commentsFile = process.env.WEDDING_GUESTBOOK_FILE || path.join(projectRoot, ".local", "wishes.json");
+const initial = JSON.parse(await fs.readFile(contentFile, "utf8"));
+const guestbook = await openGuestbook(commentsFile, initial.comments || []);
 const maxJsonBytes = 1_500_000;
 const maxUploadBytes = 25 * 1024 * 1024;
 
@@ -16,6 +20,7 @@ const mimeTypes = new Map([
   [".html", "text/html; charset=utf-8"], [".css", "text/css; charset=utf-8"],
   [".js", "text/javascript; charset=utf-8"], [".json", "application/json; charset=utf-8"],
   [".md", "text/markdown; charset=utf-8"],
+  [".woff2", "font/woff2"],
   [".png", "image/png"], [".jpg", "image/jpeg"], [".jpeg", "image/jpeg"],
   [".webp", "image/webp"], [".svg", "image/svg+xml"], [".mp3", "audio/mpeg"],
   [".ogg", "audio/ogg"], [".wav", "audio/wav"], [".m4a", "audio/mp4"]
@@ -48,7 +53,7 @@ function validateLocalRequest(request, response) {
   const origin = request.headers.origin;
   if (origin) {
     try {
-      if (!isLocalHost(new URL(origin).host)) throw new Error("remote origin");
+      if (origin !== "http://" + request.headers.host) throw new Error("remote origin");
     } catch {
       sendJson(response, 403, { error: "Cross-site requests are not accepted." });
       return false;
@@ -72,8 +77,37 @@ async function readJson(request, limit = maxJsonBytes) {
   }
 }
 
+async function handleWishes(request, response, url, admin = false) {
+  const { method } = request;
+  const match = url.pathname.match(/^\/api\/(?:admin\/)?wishes(?:\/([\w-]+))?$/);
+  const id = match?.[1];
+  if (!match || (!admin && url.pathname !== "/api/wishes")) {
+    return sendJson(response, 404, { error: "Không tìm thấy sổ lời chúc." });
+  }
+  if (method === "GET" && !id) {
+    return sendJson(response, 200, { items: guestbook.list() });
+  }
+  if (!(method === "POST" && !id) && !(admin && id && ["PATCH", "DELETE"].includes(method))) {
+    return sendJson(response, 405, { error: "Thao tác không được hỗ trợ." });
+  }
+  if (request.headers["content-type"]?.split(";")[0] !== "application/json") {
+    return sendJson(response, 415, { error: "Cần gửi dữ liệu JSON." });
+  }
+  try {
+    const body = await readJson(request, 8192);
+    const item = await guestbook.update(method, id, body, admin);
+    sendJson(response, method === "POST" ? 201 : 200, { item });
+  } catch (error) {
+    sendJson(response, error.status || 500, { error: error.status ? error.message : "Chưa ghi được lời chúc." });
+  }
+}
+
 async function handleApi(request, response, url) {
   if (!validateLocalRequest(request, response)) return;
+
+  if (url.pathname === "/api/wishes" || url.pathname.startsWith("/api/admin/wishes")) {
+    return handleWishes(request, response, url, url.pathname.startsWith("/api/admin/"));
+  }
 
   if (url.pathname === "/api/content" && request.method === "GET") {
     try {
@@ -91,6 +125,8 @@ async function handleApi(request, response, url) {
       if (!content || typeof content !== "object" || Array.isArray(content) || !content.couple || !content.gallery) {
         throw Object.assign(new Error("Content file has an unexpected structure."), { status: 400 });
       }
+      // Comments live separately. An old editor tab must never publish its stale copy.
+      delete content.comments;
       await fs.mkdir(path.dirname(contentFile), { recursive: true });
       const temporaryFile = `${contentFile}.${randomUUID()}.tmp`;
       await fs.writeFile(temporaryFile, `${JSON.stringify(content, null, 2)}\n`, "utf8");
@@ -164,7 +200,7 @@ async function handleStatic(request, response, url) {
 }
 
 const server = createServer((request, response) => {
-  const url = new URL(request.url, `http://${request.headers.host || "127.0.0.1"}`);
+  const url = new URL(request.url, "http://127.0.0.1");
   if (url.pathname.startsWith("/api/")) {
     handleApi(request, response, url).catch((error) => sendJson(response, 500, { error: error.message }));
   } else {
@@ -176,3 +212,19 @@ server.listen(port, "127.0.0.1", () => {
   console.log(`Local invitation editor: http://127.0.0.1:${port}/admin.html`);
   console.log("Changes are written to this project only. Nothing is pushed or published.");
 });
+
+// Optional HTTPS gateway upstream. The editor and file upload handlers never run on this port.
+if (process.env.WEDDING_GUEST_PORT) {
+  const origin = "https://sonpro147.github.io";
+  createServer((request, response) => {
+    const url = new URL(request.url, "http://127.0.0.1");
+    if (url.pathname !== "/api/wishes" || request.headers.origin !== origin) {
+      return sendJson(response, 403, { error: "Không có quyền truy cập." });
+    }
+    response.setHeader("Access-Control-Allow-Origin", origin);
+    response.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    response.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    if (request.method === "OPTIONS") return response.writeHead(204).end();
+    handleWishes(request, response, url).catch(() => sendJson(response, 500, { error: "Lỗi sổ lời chúc." }));
+  }).listen(Number(process.env.WEDDING_GUEST_PORT), "127.0.0.1");
+}

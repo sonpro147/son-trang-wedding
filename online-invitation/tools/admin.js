@@ -27,18 +27,23 @@
 
   function fillForm(value) {
     content = structuredClone(value);
-    content.comments ||= [];
+    delete content.comments;
+    content.invitation.events ||= [];
+    for (let index = 0; index < 3; index++) {
+      content.invitation.events[index] ||= {};
+    }
     contentForm.querySelectorAll("[data-path]").forEach((field) => {
       field.value = getPath(content, field.dataset.path) ?? "";
     });
     renderGallery();
-    renderComments();
+    refreshComments();
   }
 
   function readForm() {
     const next = structuredClone(content);
     contentForm.querySelectorAll("[data-path]").forEach((field) => {
-      setPath(next, field.dataset.path, field.value.trim());
+      const value = field.dataset.path === "gallery.showSamples" ? field.value === "true" : field.value.trim();
+      setPath(next, field.dataset.path, value);
     });
     return next;
   }
@@ -55,50 +60,152 @@
     return local.toISOString().slice(0, 16);
   }
 
-  function renderComments() {
+  const commentStatus = document.querySelector("#commentStatus");
+  const addComment = document.querySelector("#addCommentButton");
+  const refreshButton = document.querySelector("#refreshComments");
+  const guestbookUrl = "/api/admin/wishes";
+  const formatTime = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" });
+  let currentEditor = null;
+  let lastComments = "", revision = 0, updating = false;
+
+  function commentNotice(message, error = false) {
+    commentStatus.textContent = message;
+    commentStatus.classList.toggle("error", error);
+  }
+
+  async function updateComment(method, item, changes = {}) {
+    if (updating) return;
+    updating = true;
+    ++revision;
+    const path = item ? guestbookUrl + "/" + encodeURIComponent(item.id) : guestbookUrl;
+    commentNotice("Đang cập nhật sổ…");
+    try {
+      const response = await fetch(path, {
+        method, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...changes, version: item?.version })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Chưa lưu được thay đổi.");
+      closeEditor();
+      commentNotice(method === "DELETE" ? "Đã xóa lời chúc." : "Đã lưu lời chúc.");
+      lastComments = "";
+    } catch (error) {
+      commentNotice(error.message, true);
+    } finally {
+      updating = false;
+      if (!currentEditor) await refreshComments();
+    }
+  }
+
+  function closeEditor() {
+    if (currentEditor) {
+      if (currentEditor.card) currentEditor.card.hidden = false;
+      currentEditor.form.remove();
+      currentEditor = null;
+    }
+    addComment.disabled = refreshButton.disabled = false;
+  }
+
+  function editComment(item, card) {
+    if (currentEditor || updating) {
+      commentNotice("Hãy lưu hoặc hủy lời chúc đang sửa trước.", true);
+      return;
+    }
+    ++revision;
+    const form = document.querySelector("#editWish").content.firstElementChild.cloneNode(true);
+    const { elements } = form;
+    elements.namedItem("name").value = item?.name || "";
+    elements.namedItem("message").value = item?.message || "";
+    const initialTime = localDateTime(item?.createdAt);
+    elements.namedItem("createdAt").value = initialTime;
+    currentEditor = { form, card };
+    addComment.disabled = refreshButton.disabled = true;
+    if (card) {
+      card.hidden = true;
+      card.before(form);
+    } else {
+      guestbookAdmin.prepend(form);
+    }
+    commentNotice("");
+    form.querySelector(".cancel").onclick = () => {
+      if (updating) return;
+      closeEditor();
+      commentNotice("");
+      refreshComments();
+    };
+    form.onsubmit = event => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(form));
+      values.createdAt = item && values.createdAt === initialTime ? item.createdAt : new Date(values.createdAt).toISOString();
+      updateComment(item ? "PATCH" : "POST", item, values);
+    };
+    elements.namedItem("name").focus();
+  }
+
+  function renderComments(items) {
     guestbookAdmin.replaceChildren();
-    const items = content?.comments || [];
     if (!items.length) {
       const empty = document.createElement("p");
       empty.className = "muted";
       empty.textContent = "Chưa có lời chúc trong sổ.";
       guestbookAdmin.append(empty);
     }
-    items.forEach((item, index) => {
+    items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    for (const item of items) {
       const card = document.createElement("article");
-      card.className = "comment-editor";
-      const fields = document.createElement("div");
-      fields.className = "field-grid two";
-      const makeField = (labelText, value, type, onInput) => {
-        const label = document.createElement("label");
-        label.textContent = labelText;
-        const input = document.createElement(type === "textarea" ? "textarea" : "input");
-        if (type !== "textarea") input.type = type;
-        if (type === "textarea") input.rows = 3;
-        input.value = value || "";
-        input.addEventListener("input", () => { onInput(input.value); markChanged(); });
-        label.append(input);
-        return label;
-      };
-      fields.append(
-        makeField("Tên người gửi", item.name, "text", (value) => { item.name = value; }),
-        makeField("Thời gian", localDateTime(item.createdAt), "datetime-local", (value) => { item.createdAt = value ? new Date(value).toISOString() : ""; }),
-        makeField("Lời chúc", item.message, "textarea", (value) => { item.message = value; })
-      );
-      fields.lastElementChild.classList.add("wide");
+      card.className = "admin-comment";
+      const name = document.createElement("strong");
+      name.textContent = item.name;
+      const time = document.createElement("time");
+      time.dateTime = item.createdAt;
+      time.textContent = formatTime.format(new Date(item.createdAt));
+      const message = document.createElement("p");
+      message.textContent = item.message;
+      const actions = document.createElement("div");
+      actions.className = "comment-actions";
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "quiet-button";
+      edit.textContent = "Sửa";
+      edit.onclick = () => editComment(item, card);
       const remove = document.createElement("button");
       remove.type = "button";
-      remove.className = "quiet-button";
-      remove.textContent = "XÓA LỜI CHÚC";
-      remove.addEventListener("click", () => {
-        content.comments.splice(index, 1);
-        markChanged();
-        renderComments();
-      });
-      card.append(fields, remove);
+      remove.className = "quiet-button remove";
+      remove.textContent = "Xóa";
+      remove.onclick = () => {
+        if (currentEditor || updating) return commentNotice("Hãy hoàn tất thay đổi đang sửa trước.", true);
+        if (confirm("Xóa lời chúc của " + item.name + " khỏi sổ?")) updateComment("DELETE", item);
+      };
+      actions.append(edit, remove);
+      card.append(name, time, message, actions);
       guestbookAdmin.append(card);
-    });
+    }
   }
+
+  async function refreshComments() {
+    if (currentEditor || updating) return;
+    const id = ++revision;
+    try {
+      const response = await fetch(guestbookUrl, { cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok || !Array.isArray(result.items)) throw new Error();
+      if (id !== revision) return;
+      const next = JSON.stringify(result.items);
+      if (next !== lastComments) {
+        lastComments = next;
+        renderComments(result.items);
+      }
+      if (commentStatus.classList.contains("error")) commentNotice("");
+    } catch {
+      if (id === revision) commentNotice("Không tải được lời chúc. Hãy kiểm tra máy chủ quản trị.", true);
+    }
+  }
+
+  addComment.onclick = () => editComment();
+  refreshButton.onclick = refreshComments;
+  setInterval(() => { if (!document.hidden) refreshComments(); }, 5000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshComments(); });
+
 
   function renderGallery() {
     galleryEditor.replaceChildren();
@@ -190,9 +297,6 @@
 
   async function saveContent() {
     const next = readForm();
-    if ((next.comments || []).some((item) => !item.name?.trim() || !item.message?.trim() || !item.createdAt)) {
-      throw new Error("Mỗi lời chúc cần có tên, nội dung và thời gian; hoặc xóa lời chúc đang để trống.");
-    }
     const response = await fetch("/api/content", {
       method: "PUT",
       headers: { "content-type": "application/json" },
@@ -273,13 +377,6 @@
   });
 
   document.querySelector("#addGalleryButton").addEventListener("click", () => document.querySelector("#galleryUpload").click());
-  document.querySelector("#addCommentButton").addEventListener("click", () => {
-    content.comments.unshift({ name: "", message: "", createdAt: new Date().toISOString() });
-    markChanged();
-    renderComments();
-    guestbookAdmin.lastElementChild?.scrollIntoView({ behavior: "smooth", block: "center" });
-    guestbookAdmin.querySelector(".comment-editor label input")?.focus();
-  });
   document.querySelector("#galleryUpload").addEventListener("change", async (event) => {
     const files = [...(event.target.files || [])];
     if (!files.length || busy) return;
