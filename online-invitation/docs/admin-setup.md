@@ -16,12 +16,11 @@ Trình quản lý không dùng tài khoản hay dịch vụ lưu trữ bên ngo�
 5. Sửa nội dung, tải ảnh/nhạc, bấm **Lưu vào project**, rồi chọn **Xem bản local**.
 6. Khi xong, dừng server bằng `Ctrl+C`.
 
-## Quản lý lời chúc
+## Thay mã QR mừng cưới
 
-- Trên [thiệp local](http://127.0.0.1:4173/#wishes), nhập tên và lời chúc. Tin vừa gửi xuất hiện đầu sổ cùng giờ Việt Nam. Các cửa sổ đang xem sổ tự cập nhật sau khoảng 5 giây.
-- Trong [Sổ lời chúc](http://127.0.0.1:4173/admin.html#guestbook), chọn **Sửa** rồi **Lưu lời chúc** hoặc chọn **Xóa** và xác nhận. Có thể thêm lời chúc thủ công. Các thay đổi này lưu ngay và độc lập với nút **Lưu vào project**.
-- Tệp `.local/wishes.json` nằm ngoài thư mục trang web và được Git bỏ qua. Sao lưu riêng tệp này để giữ lời chúc.
-- Thiệp trên GitHub Pages tạm đóng nhận lời chúc khi `rsvp.apiUrl` trống. Để mở lại, cần một dịch vụ HTTPS nhận và đọc lời chúc. Máy chủ có thể mở thêm cổng dành cho khách qua biến môi trường `WEDDING_GUEST_PORT`. Chỉ chuyển tiếp đường dẫn `/api/wishes` trên cổng này qua HTTPS. Cổng quản trị 4173 chỉ dùng trên máy.
+Trong mục 04, chọn **Tải QR chú rể** và **Tải QR cô dâu** để thay từng ảnh. Bấm **Lưu vào project**, mở [hộp quà trên máy](http://127.0.0.1:4173/#gift), quét thử mã bên trái của chú rể và bên phải của cô dâu để đối chiếu tên người nhận. Mã của chú rể dùng tệp `QR-CR.png`, của cô dâu dùng `QR-CD.png`.
+
+Để ẩn một người, xoá đường dẫn QR của người đó rồi lưu. Xoá cả hai đường dẫn để ẩn hộp quà và mục tương ứng trên thanh điều hướng. Sau khi xuất bản, khách có thể xem các ảnh QR đã chọn.
 
 Không có nút đẩy lên GitHub trong trang quản trị. Lúc thiệp đã ổn, hãy gom các file đã sửa vào một commit rồi push theo quy trình GitHub Pages của project.
 

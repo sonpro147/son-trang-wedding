@@ -9,6 +9,8 @@ const musicChoice = $("#musicChoice");
 const welcome = $("#welcome");
 const main = $("#invitation");
 const pad = (value) => String(value).padStart(2, "0");
+// A saved pixel offset can point to the wrong section after a viewport change.
+if (location.hash) history.scrollRestoration = "manual";
 
 function externalLink(value) {
   try {
@@ -48,50 +50,222 @@ function petalLayer() {
   }
 }
 
+const musicVolume = .46;
+const musicDelay = 1500;
+const fadeInMs = 3000, fadeOutMs = 500;
+let musicTimer, fadeFrame, context, gain, musicWanted = false;
+
 function reflectPlayback() {
-  const playing = !player.paused;
-  soundButton.setAttribute("aria-pressed", String(playing));
-  soundButton.setAttribute("aria-label", playing ? "Tắt nhạc" : "Bật nhạc");
+  soundButton.setAttribute("aria-pressed", String(musicWanted));
+  soundButton.setAttribute("aria-label", musicWanted ? "Tắt nhạc" : "Bật nhạc");
   soundButton.title = soundButton.getAttribute("aria-label");
 }
-function playMusic() {
-  player.volume = .46;
-  player.play().catch((error) => {
-    if (error.name === "AbortError") return;
-    reflectPlayback();
-    showToast(error.name === "NotAllowedError" ? "Chạm nút nhạc để phát." : "Không phát được nhạc nền. Bạn vẫn có thể xem thiệp.");
-  });
+
+function prepareMusic() {
+  // Use a gain node for local files on phones that ignore HTMLMediaElement.volume.
+  if (!context && window.AudioContext && new URL(player.src).origin === location.origin) {
+    try {
+      context = new AudioContext();
+      const level = context.createGain();
+      level.gain.value = 0;
+      context.createMediaElementSource(player).connect(level);
+      level.connect(context.destination);
+      gain = level.gain;
+    } catch {
+      // The media element can also play without Web Audio.
+    }
+  }
+  if (gain && context.state !== "running") context.resume().catch(() => {});
 }
-player.addEventListener("playing", reflectPlayback);
-player.addEventListener("pause", reflectPlayback);
-player.addEventListener("error", reflectPlayback);
-soundButton.addEventListener("click", () => player.paused ? playMusic() : player.pause());
+function fadeMusic(target, duration) {
+  cancelAnimationFrame(fadeFrame);
+  const from = gain ? gain.value : player.volume;
+  if (gain) {
+    const now = context.currentTime;
+    // A tap during the fade-in must start fading out at the current level.
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(from, now);
+    if (duration) gain.linearRampToValueAtTime(target, now + duration / 1000);
+    else gain.setValueAtTime(target, now);
+  } else if (!duration) {
+    player.volume = target;
+  } else {
+    const start = performance.now();
+    function step(now) {
+      const fraction = Math.max(0, Math.min(1, (now - start) / duration));
+      player.volume = from + (target - from) * fraction;
+      if (fraction < 1) fadeFrame = requestAnimationFrame(step);
+    }
+    fadeFrame = requestAnimationFrame(step);
+  }
+}
+
+function pauseMusic() {
+  clearTimeout(musicTimer);
+  player.pause();
+  fadeMusic(0, 0);
+}
+
+function playMusic() {
+  musicWanted = true;
+  reflectPlayback();
+  prepareMusic();
+  pauseMusic();
+  // Unlock playback in the tap handler, then hold the current position during the delay.
+  player.play().catch(() => {});
+  player.pause();
+  musicTimer = setTimeout(async () => {
+    if (!musicWanted || document.hidden) return;
+    try {
+      await player.play();
+      if (musicWanted && !player.paused) fadeMusic(musicVolume, fadeInMs);
+    } catch (error) {
+      if (error.name === "AbortError") return;
+      musicWanted = false;
+      reflectPlayback();
+      showToast(error.name === "NotAllowedError" ? "Chạm nút nhạc để phát." : "Không phát được nhạc nền.");
+    }
+  }, musicDelay);
+}
+soundButton.addEventListener("click", () => {
+  if (!musicWanted) return playMusic();
+  musicWanted = false;
+  reflectPlayback();
+  if (player.paused) return pauseMusic();
+  fadeMusic(0, fadeOutMs);
+  musicTimer = setTimeout(pauseMusic, fadeOutMs);
+});
 musicChoice.addEventListener("click", () => {
   musicChoice.setAttribute("aria-pressed", String(musicChoice.getAttribute("aria-pressed") !== "true"));
 });
-let resumeWhenVisible = false;
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    resumeWhenVisible = !player.paused;
-    player.pause();
-  } else if (resumeWhenVisible) {
-    resumeWhenVisible = false;
-    playMusic();
-  }
+  if (document.hidden) pauseMusic();
+  else if (musicWanted) playMusic();
 });
 
+function setUpToolbar() {
+  const toolbar = $(".toolbar");
+  const links = [...toolbar.querySelectorAll("a:not([hidden])")];
+  const sections = links.map(link => document.getElementById(link.hash.slice(1)));
+  const toggle = $("#scrollToggle");
+  const atEnd = () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+  let active;
+
+  function highlight() {
+    // Follow the reading position above the mobile bar, including the cover and footer.
+    const bar = toolbar.getBoundingClientRect();
+    const height = bar.width > bar.height ? bar.top : window.innerHeight;
+    let index = links.length - 1;
+    if (!atEnd()) {
+      while (index > 0 && sections[index].getBoundingClientRect().top > height * .42) index--;
+    }
+    if (active === links[index]) return;
+    active?.removeAttribute("aria-current");
+    active = links[index];
+    active.setAttribute("aria-current", "location");
+  }
+  highlight();
+  window.addEventListener("resize", highlight);
+  new ResizeObserver(highlight).observe(main);
+
+  // User input pauses motion. Only the explicit switch disables future restarts.
+  const idleMs = 4000, speed = 24;
+  let enabled = !reducedMotion.matches, timer, frame, y, last;
+  const pointers = new Set();
+  function blocked() {
+    return !enabled || document.hidden || pointers.size || atEnd()
+      || document.querySelector("dialog[open], .map-toggle[aria-expanded=true]");
+  }
+  function pause() {
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+    frame = null;
+    toggle.classList.remove("moving");
+  }
+  function advance(now) {
+    if (blocked() || Math.abs(window.scrollY - y) > 2) return schedule();
+    // Accumulate fractional pixels even at high refresh rates.
+    y += Math.max(0, Math.min(80, now - last)) * speed / 1000;
+    last = now;
+    window.scrollTo({ top: y, behavior: "instant" });
+    frame = requestAnimationFrame(advance);
+  }
+  function start() {
+    if (blocked()) return;
+    y = window.scrollY;
+    last = performance.now();
+    toggle.classList.add("moving");
+    frame = requestAnimationFrame(advance);
+  }
+  function schedule() {
+    pause();
+    if (!blocked()) timer = setTimeout(start, idleMs);
+  }
+  function setEnabled(value) {
+    enabled = value;
+    toggle.setAttribute("aria-pressed", String(value));
+    toggle.title = value ? "Tắt tự cuộn" : "Bật tự cuộn";
+    toggle.setAttribute("aria-label", toggle.title);
+    toggle.querySelector("use").setAttribute("href", value ? "#pause" : "#down");
+    toggle.querySelector("span").textContent = value ? "Tắt cuộn" : "Tự cuộn";
+    schedule();
+  }
+  window.addEventListener("scroll", () => {
+    highlight();
+    // Native scrolling may continue by inertia after touchend.
+    if (frame == null || Math.abs(window.scrollY - y) > 2) schedule();
+  }, { passive: true });
+  window.addEventListener("pointerdown", e => {
+    pointers.add(e.pointerId);
+    pause();
+  }, { passive: true });
+  for (const event of ["pointerup", "pointercancel"]) {
+    window.addEventListener(event, e => {
+      pointers.delete(e.pointerId);
+      schedule();
+    }, { passive: true });
+  }
+  for (const event of ["wheel", "keydown", "click", "hashchange", "pageshow"]) {
+    window.addEventListener(event, schedule, { passive: true });
+  }
+  for (const dialog of document.querySelectorAll("dialog")) dialog.addEventListener("close", schedule);
+  document.addEventListener("visibilitychange", () => {
+    pointers.clear();
+    schedule();
+  });
+  window.addEventListener("pagehide", pause);
+  reducedMotion.addEventListener?.("change", () => setEnabled(!reducedMotion.matches));
+  toggle.addEventListener("click", () => {
+    setEnabled(!enabled);
+    if (enabled && atEnd()) window.scrollTo({ top: 0, behavior: "instant" });
+  });
+  setEnabled(enabled);
+}
+
 function showInvitation(target) {
-  welcome.hidden = true;
+  const animate = !target && !reducedMotion.matches;
+  if (!animate) welcome.hidden = true;
+  else {
+    // Crossfade the moving letter and the first page instead of swapping on a blank frame.
+    welcome.inert = true;
+    welcome.classList.add("opening");
+    const finish = () => {
+      welcome.hidden = true;
+      main.classList.remove("arriving");
+    };
+    Promise.allSettled(welcome.getAnimations({ subtree: true }).map(animation => animation.finished)).then(finish);
+  }
   document.body.classList.remove("sealed");
   main.inert = false;
   soundButton.hidden = !player.hasAttribute("src");
-  if (!target && !reducedMotion.matches) main.classList.add("arriving");
+  if (animate) main.classList.add("arriving");
   if (target) {
     target.scrollIntoView({ behavior: "instant" });
   } else {
     window.scrollTo({ top: 0, behavior: "instant" });
     $("#home").focus({ preventScroll: true });
   }
+  setUpToolbar();
 }
 
 function linkedSection() {
@@ -130,9 +304,7 @@ function setUpCover(content) {
     if (unseal.disabled) return;
     unseal.disabled = true;
     if (!musicChoice.hidden && musicChoice.getAttribute("aria-pressed") === "true") playMusic();
-    welcome.classList.add("opening");
-    if (reducedMotion.matches) showInvitation();
-    else setTimeout(() => showInvitation(), 830);
+    showInvitation();
   }
   unseal.addEventListener("click", openCard);
   $(".letter").addEventListener("click", openCard);
@@ -194,7 +366,7 @@ function parseEvent(date) {
   return { time, value, day: pad(day), month: pad(month), year };
 }
 
-function renderEvents(events, locations) {
+function renderEvents(events) {
   const list = $("#eventGrid");
   let lastDate, group;
   for (const event of events.filter(item => item?.label)) {
@@ -219,91 +391,34 @@ function renderEvents(events, locations) {
     card.querySelector(".event-hour").textContent = parsed?.time || "";
     card.querySelector(".event-venue").textContent = event.venue || "";
     showAddress(card.querySelector(".event-address"), event.address);
-    const place = [locations.bride, locations.groom].find(location => location && location.address === event.address);
-    const link = card.querySelector("a");
-    const url = mapUrl(place || event);
-    if (url) {
-      link.href = url;
-      link.hidden = false;
-      link.setAttribute("aria-label", "Chỉ đường đến " + event.label);
-    }
     group.append(card);
   }
   $(".ceremonies").hidden = !list.childElementCount;
 }
 
-function calendarDownload(date, names, events) {
-  const day = date.replaceAll("-", "");
-  const next = new Date(date + "T00:00:00Z");
-  next.setUTCDate(next.getUTCDate() + 1);
-  const escapeText = (value) => value.replace(/[\\,;]/g, "\\$&").replace(/\r?\n/g, "\\n");
-  const notes = [];
-  for (const event of events) {
-    const info = parseEvent(event?.date);
-    if (event?.label && info && info.year + info.month + info.day === day) {
-      notes.push([info.time, event.label, event.venue, event.address].filter(Boolean).join(" · "));
-    }
-  }
-  const lines = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Son Trang//Wedding//VI", "BEGIN:VEVENT",
-    "UID:" + day + "-wedding@" + location.hostname,
-    "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""),
-    "DTSTART;VALUE=DATE:" + day,
-    "DTEND;VALUE=DATE:" + next.toISOString().slice(0, 10).replaceAll("-", ""),
-    "SUMMARY:" + escapeText("Lễ cưới " + names),
-    "DESCRIPTION:" + escapeText(notes.join("\n")), "END:VEVENT", "END:VCALENDAR", ""
-  ];
-  // Fold by UTF-8 octets, keeping Vietnamese letters intact for calendar apps.
-  const encoder = new TextEncoder();
-  const folded = lines.map(line => {
-    let size = 0, result = "";
-    for (const char of line) {
-      const bytes = encoder.encode(char).length;
-      if (size + bytes > 75) {
-        result += "\r\n ";
-        size = 1;
-      }
-      size += bytes;
-      result += char;
-    }
-    return result;
-  });
-  const link = $("#saveDate");
-  link.href = URL.createObjectURL(new Blob([folded.join("\r\n")], { type: "text/calendar;charset=utf-8" }));
-  link.hidden = false;
-}
-
-function renderCalendar(invitation, names) {
+function renderCalendar(invitation) {
   const date = new Date(invitation.weddingDate + "T12:00:00");
   if (!Number.isFinite(date.getTime())) {
-    $("#calendar").hidden = true;
+    $("#calendar").hidden = $("#calendarNav").hidden = true;
     return;
   }
   const year = date.getFullYear(), month = date.getMonth();
-  $("#calendarMonth").textContent = "Tháng " + pad(month + 1) + " / " + year;
+  const months = ["Một", "Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy", "Tám", "Chín", "Mười", "Mười Một", "Mười Hai"];
+  $("#calendarMonth").textContent = "Tháng " + months[month];
+  $("#calendarYear").textContent = year;
   const offset = (new Date(year, month, 1).getDay() + 6) % 7;
   const count = new Date(year, month + 1, 0).getDate();
-  const offering = invitation.events?.find(event => /nạp\s+tài/iu.test(event?.label));
-  const offeringDate = parseEvent(offering?.date)?.value;
-  const showOffering = offeringDate?.getFullYear() === year && offeringDate.getMonth() === month
-    && offeringDate.getDate() !== date.getDate();
-  if (showOffering) {
-    $("#dateKey").hidden = false;
-    $("#secondaryDate").textContent = pad(offeringDate.getDate()) + " · Nạp tài";
-    $("#primaryDate").textContent = pad(date.getDate()) + " · Ngày cưới";
-  }
   for (let day = 1; day <= count; day++) {
     const cell = element("span", "", day);
-    const wedding = day === date.getDate();
-    if (wedding || (showOffering && day === offeringDate.getDate())) {
-      cell.className = wedding ? "wedding-day" : "offering-day";
-      cell.setAttribute("aria-label", (wedding ? "Ngày cưới " : "Lễ Nạp tài ") + day + " tháng " + (month + 1));
+    if (day === date.getDate()) {
+      cell.className = "wedding-day";
+      cell.setAttribute("aria-label", "Ngày cưới " + day + " tháng " + (month + 1));
       cell.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#heart"/></svg>');
     }
+    if ((day + offset) % 7 === 0) cell.classList.add("sunday");
     if (day === 1) cell.style.gridColumn = String(offset + 1);
     $("#calendarDays").append(cell);
   }
-  calendarDownload(invitation.weddingDate, names, invitation.events || []);
   const target = Date.parse(invitation.weddingDate + "T00:00:00+07:00");
   const fields = document.querySelectorAll("#countdown b");
   function tick() {
@@ -384,133 +499,30 @@ function renderGallery(gallery) {
   });
 }
 
-const wishDate = new Intl.DateTimeFormat("vi-VN", {
-  day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
-  timeZone: "Asia/Ho_Chi_Minh", hourCycle: "h23"
-});
-
-function renderGuestbook(items, limit) {
-  const list = $("#guestbookList");
-  const visible = items.slice(0, limit);
-  const rows = visible.map((item) => {
-    const article = element("article", "wish-card");
-    const name = item.name || "Một người bạn";
-    const avatar = element("span", "wish-avatar", Array.from(name.split(/\s+/).at(-1))[0]?.toLocaleUpperCase("vi-VN"));
-    avatar.setAttribute("aria-hidden", "true");
-    const body = element("div");
-    const bubble = element("div", "wish-bubble");
-    bubble.append(element("strong", "", name), element("p", "", item.message));
-    const date = new Date(item.createdAt);
-    const time = element("time");
-    if (Number.isFinite(date.getTime())) {
-      time.dateTime = date.toISOString();
-      time.textContent = wishDate.format(date) + (item.version > 1 ? " · Đã chỉnh sửa" : "");
-    }
-    body.append(bubble, time);
-    article.append(avatar, body);
-    return article;
-  });
-  list.replaceChildren(...rows);
-  if (!rows.length) list.append(element("p", "wish-empty", "Hãy là người đầu tiên gửi lời chúc nhé!"));
-  $("#moreWishes").hidden = items.length <= visible.length;
-}
-
-function connectGuestbook(content) {
-  const form = $("#wishForm");
-  const button = $("#wishButton");
-  const status = $("#wishStatus");
-  const api = isLocal ? "/api/wishes" : externalLink(content.rsvp?.apiUrl);
-  let entries = [], limit = 6, sending = false, requestId = 0, inView = false;
-  let previous = "";
-  const display = (items) => {
-    const value = JSON.stringify(items);
-    if (value === previous) return;
-    previous = value;
-    entries = [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-    renderGuestbook(entries, limit);
-  };
-  if (!api) {
-    form.hidden = true;
-    $("#wishes .prose").textContent = "Sổ lời chúc tạm đóng. Hẹn bạn quay lại viết đôi lời cho chúng mình nhé!";
-    $("#wishes .script").textContent = "Hẹn bạn nhé";
-    if (content.comments?.length) display(content.comments);
-    else $("#guestbookTitle").hidden = true;
-    return;
+function renderGift({ gift, couple }) {
+  const dialog = $("#giftDialog");
+  let visible = 0;
+  for (const card of dialog.querySelectorAll("[data-recipient]")) {
+    const who = card.dataset.recipient;
+    const url = gift?.[who + "QrUrl"]?.trim();
+    card.hidden = !url;
+    if (!url) continue;
+    visible++;
+    const image = card.querySelector("img");
+    image.alt = "Mã QR mừng cưới của " + couple[who];
+    image.addEventListener("error", () => {
+      image.replaceWith(element("p", "qr-error", "Chưa tải được mã QR."));
+    });
+    image.src = siteUrl(url);
   }
-
-  form.hidden = false;
-  const connectionError = "Chưa tải được sổ lời chúc. Thiệp sẽ tự kết nối lại.";
-  async function refresh() {
-    if (sending || document.hidden) return;
-    const id = ++requestId;
-    try {
-      const response = await fetch(api, { cache: "no-store", signal: AbortSignal.timeout(10000) });
-      const result = await response.json();
-      if (!response.ok || !Array.isArray(result.items)) throw new Error();
-      if (id !== requestId) return;
-      display(result.items);
-      if (status.textContent === connectionError) status.textContent = "";
-    } catch {
-      if (id === requestId && !status.textContent) status.textContent = connectionError;
-    }
-  }
-  const observer = new IntersectionObserver(([entry]) => {
-    inView = entry.isIntersecting;
-    if (inView) refresh();
-  }, { rootMargin: "250px" });
-  observer.observe($("#wishes"));
-  setInterval(() => { if (inView) refresh(); }, 5000);
-  document.addEventListener("visibilitychange", () => { if (inView) refresh(); });
-  $("#moreWishes").onclick = () => {
-    limit += 6;
-    renderGuestbook(entries, limit);
-  };
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-    if (sending) return;
-    const name = $("#wishName").value.trim();
-    const message = $("#wishMessage").value.trim();
-    if (!name || !message) {
-      status.textContent = "Bạn điền cả tên và lời chúc nhé.";
-      (name ? $("#wishMessage") : $("#wishName")).focus();
-      return;
-    }
-    sending = button.disabled = true;
-    ++requestId;
-    status.textContent = "Đang gửi lời chúc…";
-    try {
-      const response = await fetch(api, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, message }), signal: AbortSignal.timeout(15000)
-      });
-      const result = await response.json();
-      if (!response.ok || !result.item?.id) {
-        status.textContent = result.error || "Chưa lưu được lời chúc. Bạn thử lại nhé.";
-        return;
-      }
-      display([result.item, ...entries]);
-      if ($("#wishMessage").value.trim() === message) $("#wishMessage").value = "";
-      status.textContent = "Cảm ơn bạn đã gửi lời chúc!";
-      $("#guestbookTitle").scrollIntoView({ block: "center", behavior: reducedMotion.matches ? "instant" : "smooth" });
-    } catch {
-      status.textContent = "Chưa xác nhận được lời chúc. Hãy kiểm tra sổ trước khi gửi lại.";
-    } finally {
-      sending = button.disabled = false;
-      refresh();
-    }
+  $("#gift").hidden = $("#giftNav").hidden = !visible;
+  $("#giftButton").addEventListener("click", () => {
+    dialog.showModal();
+    dialog.scrollTop = 0;
   });
 }
 
-function renderWishes(content) {
-  connectGuestbook(content);
-
-  if (content.gift?.qrUrl) {
-    $("#gift").hidden = false;
-    $("#giftButton").onclick = () => {
-      $("#giftQr").src = siteUrl(content.gift.qrUrl);
-      $("#giftDialog").showModal();
-    };
-  }
+function setUpDialogs() {
   document.querySelectorAll("dialog").forEach(dialog => {
     dialog.querySelector(".close").onclick = () => dialog.close();
     dialog.addEventListener("click", event => {
@@ -526,25 +538,26 @@ function applyContent(content) {
   }
   const names = content.couple.groom + " & " + content.couple.bride;
   document.title = names + " — Thiệp cưới";
-  $('meta[name="description"]').content = names + " trân trọng kính mời bạn tới chung vui trong ngày cưới.";
+  $('meta[name="description"]').content = names + " trân trọng kính mời Quý khách tới chung vui trong ngày cưới.";
   const contact = content.contact?.trim();
   if (contact && !contact.includes("[SỐ ĐIỆN THOẠI / ZALO]")) {
     $("#footerContact").hidden = false;
     $("#footerContact").textContent = contact;
   }
   $("#draftPreviewBanner").hidden = !(isLocal && new URLSearchParams(location.search).get("preview") === "local");
-  renderEvents(content.invitation.events || [], content.locations || {});
-  renderCalendar(content.invitation, names);
+  renderEvents(content.invitation.events || []);
+  renderCalendar(content.invitation);
   renderDirections(content.locations || {});
   renderGallery(content.gallery || {});
-  renderWishes(content);
+  renderGift(content);
+  setUpDialogs();
   petalLayer();
   setUpCover(content);
 }
 
 (async () => {
   try {
-    const response = await fetch(siteUrl("data/default-content.json?v=20261224"), { cache: "no-store" });
+    const response = await fetch(siteUrl("data/default-content.json?v=20261229"), { cache: "no-store" });
     if (!response.ok) throw new Error("Không tải được nội dung trong project.");
     applyContent(await response.json());
   } catch (error) {

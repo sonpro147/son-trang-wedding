@@ -9,15 +9,14 @@
     "photoAlt": "Ảnh cưới của Khắc Sơn và Huyền Trang"
   },
   "story": {
-    "eyebrow": "Gửi những người thương",
     "title": "Lời nhắn",
     "accent": "của chúng mình",
     "body": "Sơn và Trang sắp về chung một nhà. Nghĩ đến ngày cưới, điều chúng mình mong nhất là được nhìn quanh và thấy những gương mặt thân quen.",
-    "closing": "Hẹn gặp bạn ở Thanh Hoá nhé!"
+    "closing": "Hẹn gặp mọi người ở Thanh Hoá nhé!"
   },
   "invitation": {
     "eyebrow": "Trân trọng kính mời",
-    "title": "Bạn đến chung vui trong lễ cưới của",
+    "title": "Quý khách đến chung vui và chứng kiến khoảnh khắc hạnh phúc của chúng tôi",
     "accent": "",
     "parents": {
       "groom": [
@@ -30,13 +29,6 @@
       ]
     },
     "events": [
-      {
-        "label": "Lễ Nạp tài",
-        "date": "08h00 · 15/01/2027",
-        "lunarDate": "08/12/2026 âm lịch",
-        "venue": "Tư gia nhà gái",
-        "address": "Số 4, ngõ 12, thôn Lai Thịnh, xã Trung Chính, Thanh Hoá"
-      },
       {
         "label": "Lễ Vu quy",
         "date": "06h00 · 17/01/2027",
@@ -55,17 +47,12 @@
     "weddingDate": "2027-01-17"
   },
   "calendar": {
-    "eyebrow": "Tháng ngày bên nhau",
     "title": "Ngày chung đôi",
     "accent": "",
     "description": "Tức ngày 10 tháng Chạp năm Bính Ngọ",
-    "monthLabel": "[THÁNG]",
-    "yearLabel": "[NĂM]",
-    "dateLabel": "?",
     "footer": "Cùng đếm ngược đến ngày cưới"
   },
   "gallery": {
-    "eyebrow": "Sơn & Trang",
     "title": "Album",
     "accent": "cưới",
     "description": "",
@@ -73,41 +60,36 @@
     "showSamples": true
   },
   "locations": {
-    "eyebrow": "Thanh Hoá",
     "title": "Đường đến",
     "accent": "ngày vui",
     "description": "",
     "groom": {
       "title": "Nhà chú rể",
       "address": "Tổ 4, thôn Quý Sơn, xã Quý Lương, Thanh Hóa",
-      "mapQuery": "",
-      "mapLink": ""
+      "mapQuery": "20.3025154,105.3843379",
+      "mapLink": "https://maps.app.goo.gl/GFe8yxkQtTMS8dBy9?g_st=ic"
     },
     "bride": {
       "title": "Nhà cô dâu",
       "address": "Số 4, ngõ 12, thôn Lai Thịnh, xã Trung Chính, Thanh Hoá",
-      "mapQuery": "",
-      "mapLink": ""
+      "mapQuery": "19.7276881,105.6554073",
+      "mapLink": "https://maps.app.goo.gl/8vGsuWJFWbSMSoX47?g_st=ic"
     }
   },
-  "rsvp": {
-    "eyebrow": "Sổ lưu bút",
-    "title": "Gửi lời chúc",
-    "accent": "",
-    "description": "Bạn để lại đôi lời để sau này chúng mình cùng đọc lại nhé.",
-    "apiUrl": "",
-    "notice": "Mọi người xem thiệp đều có thể đọc lời chúc."
-  },
   "gift": {
-    "label": "HỘP QUÀ MỪNG CƯỚI",
-    "description": "Tấm lòng của bạn là món quà quý nhất.",
+    "description": "Món quà tụi mình mong nhất là một tấm hình có đủ mọi người, ai cũng cười hết cỡ!",
     "title": "Hộp quà",
     "accent": "mừng cưới",
-    "message": "Cảm ơn bạn đã gửi lời chúc và sẻ chia niềm vui cùng chúng mình.",
-    "qrUrl": ""
+    "message": "Một món quà, hai nụ cười toe toét!\nSơn và Trang cảm ơn mọi người thật nhiều nhé!",
+    "groomBank": "VCB",
+    "groomAccountName": "DUONG KHAC SON",
+    "brideBank": "MB",
+    "brideAccountName": "LE THI HUYEN TRANG",
+    "groomQrUrl": "assets/QR-CR.png",
+    "brideQrUrl": "assets/QR-CD.png"
   },
   "music": {
-    "url": "assets/thang-gieng.mp3"
+    "url": "assets/young-and-beautiful.mp3"
   },
   "contact": "THÔNG TIN LIÊN HỆ · [SỐ ĐIỆN THOẠI / ZALO]"
 }
