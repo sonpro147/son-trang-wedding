@@ -51,8 +51,8 @@ function petalLayer() {
 }
 
 const musicVolume = .46;
-const musicDelay = 1500;
-const fadeInMs = 3000, fadeOutMs = 500;
+const openingDelayMs = 1500, openingFadeMs = 3000;
+const toggleFadeMs = 500;
 let musicTimer, fadeFrame, context, gain, musicWanted = false;
 
 function reflectPlayback() {
@@ -106,34 +106,39 @@ function pauseMusic() {
   fadeMusic(0, 0);
 }
 
-function playMusic() {
+function playMusic({ opening = false } = {}) {
   musicWanted = true;
   reflectPlayback();
   prepareMusic();
-  pauseMusic();
-  // Unlock playback in the tap handler, then hold the current position during the delay.
-  player.play().catch(() => {});
-  player.pause();
-  musicTimer = setTimeout(async () => {
+  clearTimeout(musicTimer);
+  // Reverse an unfinished fade-out without interrupting the track.
+  if (!player.paused) return fadeMusic(musicVolume, toggleFadeMs);
+  fadeMusic(0, 0);
+  async function start() {
     if (!musicWanted || document.hidden) return;
     try {
       await player.play();
-      if (musicWanted && !player.paused) fadeMusic(musicVolume, fadeInMs);
+      if (musicWanted && !player.paused) fadeMusic(musicVolume, opening ? openingFadeMs : toggleFadeMs);
     } catch (error) {
       if (error.name === "AbortError") return;
       musicWanted = false;
       reflectPlayback();
       showToast(error.name === "NotAllowedError" ? "Chạm nút nhạc để phát." : "Không phát được nhạc nền.");
     }
-  }, musicDelay);
+  }
+  if (!opening) return start();
+  // Unlock playback in the opening tap, then hold until the envelope has lifted.
+  player.play().catch(() => {});
+  player.pause();
+  musicTimer = setTimeout(start, openingDelayMs);
 }
 soundButton.addEventListener("click", () => {
   if (!musicWanted) return playMusic();
   musicWanted = false;
   reflectPlayback();
   if (player.paused) return pauseMusic();
-  fadeMusic(0, fadeOutMs);
-  musicTimer = setTimeout(pauseMusic, fadeOutMs);
+  fadeMusic(0, toggleFadeMs);
+  musicTimer = setTimeout(pauseMusic, toggleFadeMs);
 });
 musicChoice.addEventListener("click", () => {
   musicChoice.setAttribute("aria-pressed", String(musicChoice.getAttribute("aria-pressed") !== "true"));
@@ -303,7 +308,7 @@ function setUpCover(content) {
   function openCard() {
     if (unseal.disabled) return;
     unseal.disabled = true;
-    if (!musicChoice.hidden && musicChoice.getAttribute("aria-pressed") === "true") playMusic();
+    if (!musicChoice.hidden && musicChoice.getAttribute("aria-pressed") === "true") playMusic({ opening: true });
     showInvitation();
   }
   unseal.addEventListener("click", openCard);
@@ -327,7 +332,7 @@ function showAddress(node, value = "") {
 
 function renderDirections(locations) {
   const directions = $("#directions");
-  for (const place of [locations.bride, locations.groom]) {
+  for (const place of [locations.groom, locations.bride]) {
     if (!place || !mapUrl(place)) continue;
     const card = $("#mapCard").content.firstElementChild.cloneNode(true);
     card.querySelector("h3").textContent = place.title || "";
@@ -519,14 +524,32 @@ function renderGift({ gift, couple }) {
   $("#giftButton").addEventListener("click", () => {
     dialog.showModal();
     dialog.scrollTop = 0;
+    // Establish the starting style before transitioning the panel and its backdrop.
+    dialog.getBoundingClientRect();
+    dialog.classList.add("is-shown");
   });
 }
 
 function setUpDialogs() {
   document.querySelectorAll("dialog").forEach(dialog => {
-    dialog.querySelector(".close").onclick = () => dialog.close();
+    async function dismiss() {
+      if (dialog.id === "giftDialog") {
+        if (!dialog.classList.contains("is-shown")) return;
+        dialog.classList.remove("is-shown");
+        // Keep focus and the scroll lock inside the modal until the exit finishes.
+        if (!reducedMotion.matches && dialog.getAnimations) {
+          await Promise.allSettled(dialog.getAnimations().map(animation => animation.finished));
+        }
+      }
+      dialog.close();
+    }
+    dialog.querySelector(".close").onclick = dismiss;
+    dialog.addEventListener("cancel", event => {
+      event.preventDefault();
+      dismiss();
+    });
     dialog.addEventListener("click", event => {
-      if (event.target === dialog || event.target.classList.contains("slideshow")) dialog.close();
+      if (event.target === dialog || event.target.classList.contains("slideshow")) dismiss();
     });
   });
 }
@@ -557,7 +580,7 @@ function applyContent(content) {
 
 (async () => {
   try {
-    const response = await fetch(siteUrl("data/default-content.json?v=20261229"), { cache: "no-store" });
+    const response = await fetch(siteUrl("data/default-content.json?v=20261230"), { cache: "no-store" });
     if (!response.ok) throw new Error("Không tải được nội dung trong project.");
     applyContent(await response.json());
   } catch (error) {
