@@ -9,8 +9,8 @@
     "photoAlt": "Ảnh cưới của Khắc Sơn và Huyền Trang"
   },
   "story": {
-    "title": "Lời nhắn",
-    "accent": "của chúng mình",
+    "title": "Lời ngỏ",
+    "accent": "",
     "body": "Nếu hôm ấy Sơn run, Trang sẽ nắm tay Sơn. Nếu Trang run, Sơn sẽ nắm tay Trang. Còn nếu cả hai cùng run… nhờ mọi người vỗ tay thật to để tiếp sức nhé!",
     "closing": "Hẹn gặp cả nhà ở Thanh Hoá!"
   },
@@ -32,14 +32,14 @@
       {
         "label": "Lễ Vu quy",
         "date": "06h00 · 17/01/2027",
-        "lunarDate": "10/12/2026 âm lịch",
+        "lunarDate": "Tức ngày 10 tháng Chạp năm Bính Ngọ",
         "venue": "Tư gia nhà gái",
         "address": "Số 4, ngõ 12, thôn Lai Thịnh, xã Trung Chính, Thanh Hoá"
       },
       {
         "label": "Lễ Thành hôn",
         "date": "10h00 · 17/01/2027",
-        "lunarDate": "10/12/2026 âm lịch",
+        "lunarDate": "Tức ngày 10 tháng Chạp năm Bính Ngọ",
         "venue": "Tư gia nhà trai",
         "address": "Tổ 4, thôn Quý Sơn, xã Quý Lương, Thanh Hóa"
       }
@@ -47,9 +47,7 @@
     "weddingDate": "2027-01-17"
   },
   "calendar": {
-    "title": "Ngày chung đôi",
-    "accent": "",
-    "description": "Tức ngày 10 tháng Chạp năm Bính Ngọ",
+    "title": "Lịch cử hành hôn lễ",
     "footer": "Cùng đếm ngược đến ngày cưới"
   },
   "gallery": {

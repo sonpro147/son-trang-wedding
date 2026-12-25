@@ -137,14 +137,13 @@ img { display: block; max-width: 100% }
 .formal .sprig { top: auto; left: auto; right: 0; bottom: 0; transform: rotate(180deg); width: 20% }
 
 /* The date heads each group of ceremonies. */
-.ceremonies { background: #f6ebdbbf; padding-block: 42px 50px }
 #scheduleTitle {
   font: 500 clamp(24px, 6.25vw, 33px)/1.24 var(--serif);
   font-variant-caps: small-caps;
   letter-spacing: .035em;
   color: var(--dark);
 }
-.day { margin-top: 25px }
+.day { margin-top: 16px }
 .day + .day { margin-top: 35px; padding-top: 34px; border-top: 1px solid var(--rule) }
 .dateline {
   display: grid;
@@ -162,7 +161,25 @@ img { display: block; max-width: 100% }
   font-size: clamp(17px, 4.25vw, 20px);
   line-height: 1.2;
 }
-.dateline b { font-weight: 400; font-size: 61px; line-height: 1.1 }
+.dateline b { font-weight: 400; font-size: 36px; line-height: 1.1 }
+.dateline .wedding-day {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 2.45em;
+  height: 2.1em;
+  padding-bottom: .18em;
+  color: var(--ivory);
+}
+.wedding-day svg {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 100%;
+  fill: var(--wine);
+}
 .lunar { font-size: 16px; color: #76564a; margin: 0 auto 22px }
 .event + .event::before {
   content: "";
@@ -177,57 +194,8 @@ img { display: block; max-width: 100% }
 .event-hour { font: 600 21px/1.3 var(--serif); font-variant-numeric: lining-nums; color: var(--wine) }
 .event-hour:not(:empty) + .event-venue:not(:empty)::before { content: "·"; padding-right: 8px; color: var(--gold) }
 .event-address, .place p { font: 500 14px/1.7 var(--sans); max-width: 340px; margin: auto; text-wrap: balance; color: #604a43 }
-.calendar { color: var(--ivory); background: #571220 url("../assets/silk.webp") center / cover }
-.calendar .script, .maps .script, .gallery .script { margin-top: 0 }
-.calendar .script, footer .script { color: var(--ivory) }
-.calendar-sheet {
-  position: relative;
-  max-width: 408px;
-  color: var(--ink);
-  margin: 35px auto 7px;
-  padding: 36px 6% 21px;
-  font-variant-numeric: lining-nums;
-  border-radius: 3px;
-  outline: 1px solid #bd955b88;
-  outline-offset: -8px;
-  box-shadow: 0 1px 3px #46172050, 0 5px 0 -1px #eddcc2, 0 10px 0 -2px #d1b795, 0 19px 28px #1c030a70;
-}
-.calendar-sheet .sprig { width: 29% }
-.bindings {
-  display: grid;
-  grid-template-columns: auto auto 1fr auto;
-  gap: 14px;
-  position: absolute;
-  inset: -12px 17% auto;
-}
-.bindings i:nth-child(3) { justify-self: end }
-.bindings i {
-  width: 7px;
-  height: 26px;
-  background: linear-gradient(95deg, #856339, #fbdfa0 44%, #ad7937 80%, #715031);
-  box-shadow: 1px 2px 2px #39150655, 0 3px 0 1px #5c301e;
-  border-radius: 5px;
-}
-.calendar-sheet h3 { color: var(--wine); position: relative; font: 400 clamp(36px, 9vw, 45px)/1.2 var(--script) }
-#calendarYear {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 11px;
-  font: 500 13px/1.4 var(--sans);
-  color: var(--wine);
-  letter-spacing: .22em;
-}
-#calendarYear::before, #calendarYear::after { content: ""; width: 36px; height: 1px; background: var(--gold) }
-.week, .days { display: grid; grid-template-columns: repeat(7, 1fr); align-items: center }
-.week { font: 500 12px var(--sans); padding-block: 20px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--rule); color: var(--wine) }
-.week b { font-weight: 500 }
-.days span { isolation: isolate; position: relative; display: grid; place-items: center; height: clamp(36px, 9.2vw, 44px) }
-.days .wedding-day { color: white }
-.wedding-day svg { position: absolute; top: 50%; transform: translateY(-48%); width: min(100%, 44px); fill: var(--wine); z-index: -1 }
-.week b:last-child, .days .sunday:not(.wedding-day) { color: var(--wine) }
-.calendar-lunar { font-size: 16px; margin: 14px auto 0; text-wrap: balance }
-.calendar-sheet .ornament { margin: 8px auto 0; width: 100px; height: 21px }
+.maps .script, .gallery .script { margin-top: 0 }
+footer .script { color: var(--ivory) }
 .countdown-band { background: var(--dark) url("../assets/silk.webp") center / cover; padding: clamp(10px,1.9svh,21px) 16px; color: var(--ivory) }
 .calendar-footer { margin-bottom: clamp(6px,1.1svh,12px); font-size: clamp(16px,2.4svh,20px) }
 .countdown { display: flex; max-width: 360px; margin: auto }

@@ -68,11 +68,9 @@
             <label>Tiêu đề<input data-path="invitation.title"></label>
             <label>Tiêu đề nhấn<input data-path="invitation.accent"></label>
           </div>
-          <h3>Phần lịch</h3>
+          <h3>Lịch lễ và đếm ngược</h3>
           <div class="field-grid two">
-            <label>Tiêu đề<input data-path="calendar.title"></label>
-            <label>Tiêu đề nhấn<input data-path="calendar.accent"></label>
-            <label>Mô tả<textarea data-path="calendar.description" rows="2"></textarea></label>
+            <label class="wide">Tiêu đề lịch lễ<input data-path="calendar.title"></label>
             <label class="wide">Lời dẫn đếm ngược dưới ngày cưới<input data-path="calendar.footer"></label>
           </div>
           <h3>Gia đình</h3>
@@ -110,11 +108,12 @@
               <label>Mô tả<textarea data-path="gallery.description" rows="2"></textarea></label>
             </div>
             <div class="upload-row"><input id="galleryUpload" type="file" accept="image/jpeg,image/png,image/webp" multiple><button class="quiet-button" id="addGalleryButton" type="button">Thêm ảnh</button></div>
-            <label class="wide">Ảnh minh họa khi album trống
+            <label class="wide">Khi chưa có ảnh cưới
               <select data-path="gallery.showSamples">
-                <option value="true">Chỉ hiện trên máy này</option>
+                <option value="true">Hiện 4 ảnh minh họa</option>
                 <option value="false">Ẩn album trống</option>
               </select>
+              <small>Ảnh tải lên sẽ thay toàn bộ ảnh minh họa. Thiệp online sẽ dùng cùng cài đặt này sau khi xuất bản.</small>
             </label>
             <div class="gallery-editor" id="galleryEditor"></div>
           </div>

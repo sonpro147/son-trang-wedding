@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#470f19">
   <meta name="description" content="Khắc Sơn &amp; Huyền Trang trân trọng kính mời Quý khách tới chung vui trong ngày cưới.">
   <title>Khắc Sơn &amp; Huyền Trang — Thiệp cưới</title>
-  <link rel="stylesheet" href="css/main.css?v=20261229">
+  <link rel="stylesheet" href="css/main.css?v=20261231-2">
   <link rel="stylesheet" href="css/stationery.css?v=20261229">
   <link rel="stylesheet" href="css/media.css?v=20261230">
-  <link rel="stylesheet" href="css/responsive.css?v=20261229">
-  <script src="js/main.js?v=20261230" defer></script>
+  <link rel="stylesheet" href="css/responsive.css?v=20261231-2">
+  <script src="js/main.js?v=20261231" defer></script>
 </head>
 <body class="sealed">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -88,8 +88,8 @@
       <div class="sprig"></div>
     </section>
 
-    <section class="ceremonies block" aria-labelledby="scheduleTitle">
-      <h2 id="scheduleTitle">Lịch cử hành hôn lễ</h2>
+    <section class="ceremonies block" id="calendar" aria-labelledby="scheduleTitle">
+      <h2 id="scheduleTitle" data-text="calendar.title"></h2>
       <div id="eventGrid"></div>
       <template id="eventCard">
         <article class="event">
@@ -98,20 +98,6 @@
           <p class="event-address"></p>
         </article>
       </template>
-    </section>
-
-    <section class="calendar block" id="calendar">
-      <h2 class="script"><span data-text="calendar.title"></span> <span data-text="calendar.accent"></span></h2>
-      <div class="calendar-sheet paper">
-        <div class="sprig"></div>
-        <div class="bindings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-        <h3 id="calendarMonth"></h3>
-        <p id="calendarYear"></p>
-        <div class="week" aria-hidden="true"><b>T2</b><b>T3</b><b>T4</b><b>T5</b><b>T6</b><b>T7</b><b>CN</b></div>
-        <div class="days" id="calendarDays"></div>
-        <p class="calendar-lunar" data-text="calendar.description"></p>
-        <svg class="ornament" aria-hidden="true"><use href="#ornament"/></svg>
-      </div>
     </section>
 
     <section class="gallery block" id="gallery">

@@ -371,18 +371,25 @@ function parseEvent(date) {
   return { time, value, day: pad(day), month: pad(month), year };
 }
 
-function renderEvents(events) {
+function renderEvents({ events = [], weddingDate }) {
   const list = $("#eventGrid");
   let lastDate, group;
   for (const event of events.filter(item => item?.label)) {
     const parsed = parseEvent(event.date);
-    const key = parsed && [parsed.year, parsed.month, parsed.day, event.lunarDate].join("-");
+    const date = parsed && [parsed.year, parsed.month, parsed.day].join("-");
+    const key = date && [date, event.lunarDate].join("-");
     if (!key || key !== lastDate) {
       group = element("div", "day");
       if (parsed) {
-        const head = element("div", "dateline");
+        const head = element("time", "dateline");
+        head.dateTime = date;
         const dayName = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"][parsed.value.getDay()];
-        head.append(element("span", "", dayName), element("b", "", parsed.day), element("span", "", parsed.month + " / " + parsed.year));
+        const number = element("b", "", parsed.day);
+        if (date === weddingDate) {
+          number.className = "wedding-day";
+          number.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#heart"/></svg>');
+        }
+        head.append(element("span", "", dayName), number, element("span", "", parsed.month + " / " + parsed.year));
         group.append(head);
       } else {
         group.append(element("strong", "", event.date));
@@ -398,33 +405,12 @@ function renderEvents(events) {
     showAddress(card.querySelector(".event-address"), event.address);
     group.append(card);
   }
-  $(".ceremonies").hidden = !list.childElementCount;
+  $("#calendar").hidden = $("#calendarNav").hidden = !list.childElementCount;
 }
 
-function renderCalendar(invitation) {
-  const date = new Date(invitation.weddingDate + "T12:00:00");
-  if (!Number.isFinite(date.getTime())) {
-    $("#calendar").hidden = $("#calendarNav").hidden = true;
-    return;
-  }
-  const year = date.getFullYear(), month = date.getMonth();
-  const months = ["Một", "Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy", "Tám", "Chín", "Mười", "Mười Một", "Mười Hai"];
-  $("#calendarMonth").textContent = "Tháng " + months[month];
-  $("#calendarYear").textContent = year;
-  const offset = (new Date(year, month, 1).getDay() + 6) % 7;
-  const count = new Date(year, month + 1, 0).getDate();
-  for (let day = 1; day <= count; day++) {
-    const cell = element("span", "", day);
-    if (day === date.getDate()) {
-      cell.className = "wedding-day";
-      cell.setAttribute("aria-label", "Ngày cưới " + day + " tháng " + (month + 1));
-      cell.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#heart"/></svg>');
-    }
-    if ((day + offset) % 7 === 0) cell.classList.add("sunday");
-    if (day === 1) cell.style.gridColumn = String(offset + 1);
-    $("#calendarDays").append(cell);
-  }
-  const target = Date.parse(invitation.weddingDate + "T00:00:00+07:00");
+function renderCountdown(weddingDate) {
+  const target = Date.parse(weddingDate + "T00:00:00+07:00");
+  if (!Number.isFinite(target)) return;
   const fields = document.querySelectorAll("#countdown b");
   function tick() {
     const seconds = Math.floor((target - Date.now()) / 1000);
@@ -440,7 +426,6 @@ function renderCalendar(invitation) {
   tick();
 }
 
-// Show examples only in the local editor's preview, never on the public page.
 const samplePhotos = [
   {url: "assets/cover-flowers.jpg", alt: "Bó hoa cưới buộc ruy băng đỏ"},
   {url: "assets/rings.webp", alt: "Đôi nhẫn cưới trên lụa"},
@@ -450,7 +435,7 @@ const samplePhotos = [
 
 function renderGallery(gallery) {
   let photos = gallery.items?.filter(item => item?.url) || [];
-  if (!photos.length && isLocal && gallery.showSamples) photos = samplePhotos;
+  if (!photos.length && gallery.showSamples) photos = samplePhotos;
   $("#galleryNav").hidden = $("#gallery").hidden = !photos.length;
   if (!photos.length) return;
   const viewer = $("#viewer"), image = $("#viewImage");
@@ -568,8 +553,8 @@ function applyContent(content) {
     $("#footerContact").textContent = contact;
   }
   $("#draftPreviewBanner").hidden = !(isLocal && new URLSearchParams(location.search).get("preview") === "local");
-  renderEvents(content.invitation.events || []);
-  renderCalendar(content.invitation);
+  renderEvents(content.invitation);
+  renderCountdown(content.invitation.weddingDate);
   renderDirections(content.locations || {});
   renderGallery(content.gallery || {});
   renderGift(content);
@@ -580,7 +565,7 @@ function applyContent(content) {
 
 (async () => {
   try {
-    const response = await fetch(siteUrl("data/default-content.json?v=20261230"), { cache: "no-store" });
+    const response = await fetch(siteUrl("data/default-content.json?v=20261231"), { cache: "no-store" });
     if (!response.ok) throw new Error("Không tải được nội dung trong project.");
     applyContent(await response.json());
   } catch (error) {
