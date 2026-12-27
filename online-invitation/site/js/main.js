@@ -566,7 +566,7 @@ function applyContent(content) {
 
 (async () => {
   try {
-    const response = await fetch(siteUrl("data/default-content.json?v=20270101-2"), { cache: "no-store" });
+    const response = await fetch(siteUrl("data/default-content.json?v=20270101-3"), { cache: "no-store" });
     if (!response.ok) throw new Error("Không tải được nội dung trong project.");
     applyContent(await response.json());
   } catch (error) {
