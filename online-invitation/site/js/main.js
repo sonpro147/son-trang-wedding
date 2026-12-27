@@ -479,6 +479,7 @@ function renderGallery(gallery) {
     thumb.loading = "lazy";
     thumb.decoding = "async";
     thumb.alt = photo.alt || "Ảnh cưới " + (i + 1);
+    if (photo.position) thumb.style.objectPosition = photo.position;
     thumb.src = siteUrl(photo.url);
     button.append(thumb);
     button.addEventListener("click", () => {
@@ -565,7 +566,7 @@ function applyContent(content) {
 
 (async () => {
   try {
-    const response = await fetch(siteUrl("data/default-content.json?v=20261231"), { cache: "no-store" });
+    const response = await fetch(siteUrl("data/default-content.json?v=20270101-2"), { cache: "no-store" });
     if (!response.ok) throw new Error("Không tải được nội dung trong project.");
     applyContent(await response.json());
   } catch (error) {

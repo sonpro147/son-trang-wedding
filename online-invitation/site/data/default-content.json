@@ -5,8 +5,8 @@
   },
   "hero": {
     "dateLabel": "Chủ nhật  ·  17.01.2027",
-    "photoUrl": "",
-    "photoAlt": "Ảnh cưới của Khắc Sơn và Huyền Trang"
+    "photoUrl": "assets/wedding/dsc01518.webp",
+    "photoAlt": "Huyền Trang trêu Khắc Sơn bằng cách kéo nhẹ tai anh, cả hai cùng cười"
   },
   "story": {
     "title": "Lời ngỏ",
@@ -55,7 +55,7 @@
     "accent": "cưới",
     "description": "",
     "items": [],
-    "showSamples": true
+    "showSamples": false
   },
   "locations": {
     "title": "Đường đến",
