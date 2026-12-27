@@ -205,6 +205,7 @@ footer .script { color: var(--ivory) }
 .story { padding-block: clamp(30px, 6svh, 54px) }
 .story .ornament { margin: 29px auto 0 }
 .story .script { max-width: 420px; margin: 0 auto; font-size: clamp(34px, 9.5vw, 47px) }
+.story .prose { text-wrap: balance }
 .story .prose:last-of-type { color: var(--wine) }
 .gallery { padding: clamp(24px, 4svh, 40px) 0 0 }
 .gallery > :not(.album) { padding-inline: 24px }

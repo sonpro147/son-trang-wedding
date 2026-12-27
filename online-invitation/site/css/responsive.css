@@ -89,7 +89,7 @@ footer.block { padding-bottom: calc(100px + env(safe-area-inset-bottom)) }
   .hero .names { grid-area: 1 / 1; margin: auto auto 0; font-size: clamp(29px, 9svh, 41px) }
   .hero .cover-date { grid-area: 2 / 1; font-size: 14px; letter-spacing: .07em; padding-block: 3svh 9svh }
   .hero-photo { grid-area: 1 / 2 / 4 / 3; min-width: 0 }
-  .hero-photo.has-photo { max-height: 68vw }
+  .hero-photo.has-photo { max-width: 78%; max-height: min(61vw, 380px) }
   .hero .countdown-band { grid-area: 3 / 1; padding: 9px 5px }
   .hero .calendar-footer { display: none }
   .hero .countdown b { font-size: 22px }

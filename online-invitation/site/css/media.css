@@ -11,21 +11,28 @@
   margin: auto;
   width: fit-content;
   max-width: 84%;
-  height: 91%;
-  max-height: 130vw;
-  transform: rotate(-2deg);
-  background: white;
-  padding: 8px 8px 19px;
-  box-shadow: 0 9px 18px #6434202b, 0 1px 4px #6923191f;
+  height: 88%;
+  max-height: 115vw;
+  transform: rotate(-4.5deg);
+  background: #fffefa;
+  padding: clamp(6px, 1.1svh, 10px);
+  border: 1px solid #c19b5f99;
+  border-radius: 2px;
+  box-shadow: 0 10px 20px -6px #69351835, 0 2px 3px #6935181c;
   mix-blend-mode: normal;
 }
-.has-photo::after {
-  content: "";
-  position: absolute;
-  inset: -9px 36% auto;
-  height: 22px;
-  background: #e6d1a999;
-  transform: rotate(4deg);
+.arriving .hero-photo.has-photo { transform: rotate(0deg) }
+@media (prefers-reduced-motion: no-preference) {
+  .welcome.opening[hidden] + .invitation .hero-photo.has-photo {
+    animation: photo-tug 1.45s ease-in-out;
+  }
+}
+@keyframes photo-tug {
+  from { transform: rotate(0deg) }
+  32% { transform: rotate(-6deg) }
+  60% { transform: rotate(-3.8deg) }
+  82% { transform: rotate(-4.75deg) }
+  to { transform: rotate(-4.5deg) }
 }
 .has-photo img { width: auto; aspect-ratio: 9/10; object-fit: cover; object-position: 50% 14% }
 .album { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 22px 6px 6px }
